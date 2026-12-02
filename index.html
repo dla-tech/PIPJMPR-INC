@@ -7,7 +7,7 @@
 
   <!-- Config y tema -->
   <script src="./config/config.js?v=7"></script>
-  <link rel="stylesheet" href="./config/theme.css?v=32">
+  <link rel="stylesheet" href="./config/theme.css?v=33">
 
   <!-- PWA -->
   <link rel="manifest" href="./manifest.json?v=4" />
@@ -59,12 +59,16 @@
 
   <!-- Contenido -->
   <main class="wrap" id="app">
-    <section id="calendarios"></section>
-    <section id="redes"></section>
-    <section id="ubicacion-templo"></section>
-    <section id="ubicacion-cultos"></section>
-    <section id="proposito"></section>
-    <section id="promos"></section>
+    <div class="app-primary">
+      <section id="calendarios"></section>
+      <section id="promos"></section>
+    </div>
+    <div class="app-details">
+      <section id="redes"></section>
+      <section id="ubicacion-templo"></section>
+      <section id="ubicacion-cultos"></section>
+      <section id="proposito"></section>
+    </div>
   </main>
 
   <!-- Footer -->
@@ -79,6 +83,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <!-- App -->
-  <script src="./app.js?v=16"></script>
+  <script src="./app.js?v=17"></script>
 </body>
 </html>

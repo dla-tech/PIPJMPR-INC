@@ -208,12 +208,12 @@ body::after{content:none}
   text-wrap:balance;
 }
 
-main > section{
+#app :is(.app-primary,.app-details) > section{
   margin-bottom:clamp(28px,5vw,52px);
   scroll-margin-top:clamp(90px,18vw,150px);
 }
 
-main > section > h2{
+#app :is(.app-primary,.app-details) > section > h2{
   color:var(--night);
   font:600 clamp(1.65rem,4vw,2.4rem)/1.15 var(--heading);
   text-align:center;
@@ -671,4 +671,119 @@ main .card{
   #header .nav{gap:1px 2px;padding-block:5px}
   #header .nav a:not([id]){font-size:.77rem;padding:7px 5px}
   #header #btn-install{font-size:.77rem;padding:7px 9px}
+}
+
+/* Tamaño de ventana, zonas seguras y pantallas plegables */
+:root{
+  --app-edge:clamp(12px,2.5vw,30px);
+  --safe-left:max(var(--app-edge),env(safe-area-inset-left,0px));
+  --safe-right:max(var(--app-edge),env(safe-area-inset-right,0px));
+}
+#header .nav,.wrap{
+  padding-inline-start:var(--safe-left);
+  padding-inline-end:var(--safe-right);
+}
+#header:focus-within{transform:none}
+#app :is(.app-primary,.app-details){min-width:0}
+#app .grid > *{min-width:0}
+#app iframe{max-width:100%}
+#loader img{width:100%;height:100%}
+#loader .loader-static .season-seal{width:clamp(105px,52vmin,350px)}
+.season-logo-scene{left:max(var(--logo-left),env(safe-area-inset-left,0px))}
+#notif-panel,#pwa-mini-widget{
+  max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 32px) !important;
+}
+#notif-card{max-height:calc(100dvh - 36px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important}
+.contact-modal .modal-content{max-height:calc(100dvh - 32px);overflow:auto}
+
+@media(max-width:360px){
+  #header .nav a:not([id]){white-space:normal}
+  #calendarios > h1{font-size:clamp(1.15rem,6vw,1.4rem) !important;padding:14px}
+  #ubicacion-cultos iframe{height:210px}
+  #calendarios .promos-wrap.two .promo-grid{grid-template-columns:minmax(0,1fr) !important}
+}
+@media (pointer:coarse){
+  #header .nav a{min-height:40px;align-content:center}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #header .nav{padding-block:4px}
+  #calendarios > h1{min-height:92px;padding-block:12px}
+  #calendarios > .card iframe{height:clamp(300px,95svh,520px)}
+  #notif-panel{max-height:calc(100dvh - 92px - env(safe-area-inset-bottom,0px)) !important}
+  #pwa-card{max-height:calc(100dvh - 28px);overflow:auto}
+  .season-logo-scene{width:clamp(56px,18svh,84px)}
+}
+@media(min-width:1440px){
+  #header .nav,.wrap{max-width:1440px}
+  #calendarios > .card iframe{height:clamp(550px,72svh,895px)}
+}
+@media(min-width:1440px) and (pointer:none){
+  body{font-size:clamp(18px,1.35vw,24px)}
+  #header .nav a:not([id]),#header #btn-install{font-size:1.05rem;padding:10px 14px}
+  :is(a,button,input,select,textarea,iframe):focus-visible{
+    outline:3px solid #176bb0;
+    outline-offset:4px;
+  }
+}
+
+/* Dos paneles sin contenido interactivo sobre la bisagra. */
+@media(horizontal-viewport-segments:2){
+  #header{
+    width:env(viewport-segment-width 0 0, 50vw);
+  }
+  #header .nav a:not([id]){white-space:normal}
+  #app{
+    display:grid;
+    grid-template-columns:minmax(0,env(viewport-segment-width 0 0, 50vw)) minmax(0,env(viewport-segment-width 1 0, 50vw));
+    column-gap:max(0px,calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw)));
+    max-width:none;
+    padding-inline:0;
+    align-items:start;
+  }
+  #app .app-primary{padding-inline:var(--safe-left) var(--app-edge)}
+  #app .app-details{padding-inline:var(--app-edge) var(--safe-right)}
+  #app .grid.cols-2{grid-template-columns:minmax(0,1fr)}
+  #notif-panel,#pwa-mini-widget{
+    max-width:calc(env(viewport-segment-width 1 0, 50vw) - 32px) !important;
+  }
+  #notif-view{justify-content:flex-start !important}
+  #notif-card{max-width:calc(env(viewport-segment-width 0 0, 50vw) - 36px)}
+  #loader .loader-static .season-seal{left:calc(env(viewport-segment-width 0 0, 50vw) / 2)}
+  #loader .loader-promo{width:env(viewport-segment-width 0 0, 50vw)}
+}
+@media(vertical-viewport-segments:2) and (horizontal-viewport-segments:1){
+  :root{
+    --upper-segment:env(viewport-segment-height 0 0, 50svh);
+    --lower-segment:env(viewport-segment-height 0 1, 50svh);
+    --fold-gap:max(0px,calc(env(viewport-segment-top 0 1, 50svh) - env(viewport-segment-bottom 0 0, 50svh)));
+    --fold-nav:calc(48px + env(safe-area-inset-top,0px));
+  }
+  #header{
+    position:fixed;
+    inset-inline:0;
+    top:env(safe-area-inset-top,0px);
+  }
+  #header .nav{
+    height:48px;
+    flex-wrap:nowrap;
+    justify-content:flex-start;
+    overflow-x:auto;
+    overflow-y:hidden;
+  }
+  #header .nav a{flex:none}
+  #app{
+    display:grid;
+    grid-template-rows:minmax(0,var(--upper-segment)) minmax(0,var(--lower-segment));
+    row-gap:var(--fold-gap);
+    padding-block:0;
+  }
+  #app :is(.app-primary,.app-details){overflow:auto;overscroll-behavior:contain;padding-inline:4px}
+  #app .app-primary{padding-top:var(--fold-nav);scroll-padding-top:var(--fold-nav)}
+  #app .app-details{padding-block:12px max(20px,env(safe-area-inset-bottom,0px))}
+  #app :is(.app-primary,.app-details) > section{scroll-margin-top:8px}
+  #notif-panel,#pwa-card{max-height:max(100px,calc(var(--lower-segment) - 84px)) !important;overflow:auto}
+  #notif-view{align-items:flex-end !important}
+  #notif-card{max-height:calc(var(--lower-segment) - 36px) !important}
+  #loader .loader-static .season-seal{top:calc(var(--upper-segment) / 2)}
+  #loader .loader-promo{height:var(--upper-segment)}
 }

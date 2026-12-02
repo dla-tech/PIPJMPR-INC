@@ -495,7 +495,8 @@ inbox: {
   }
 
   const card=el('div'); card.className='card'; card.style.marginBottom='12px';
-  const ifr=el('iframe',{src:cfg.calendars?.google?.embedUrl||'',title:'Calendario Google',loading:'lazy',referrerPolicy:'no-referrer-when-downgrade',height:'600'});
+  const embedUrl = cfg.calendars?.google?.embedUrl || '';
+  const ifr=el('iframe',{title:'Calendario Google',loading:'lazy',referrerPolicy:'no-referrer-when-downgrade',height:'600'});
   const note = el('p');
   note.className='note';
   note.style.cssText='margin:12px 12px 14px;color:#0b1421;font-weight:600';
@@ -506,6 +507,16 @@ inbox: {
   sec.innerHTML=''; 
   if (promosWrap) sec.append(h1, promosWrap, card);
   else            sec.append(h1, card);
+
+  function fitCalendar() {
+    if (!embedUrl) return;
+    const url = new URL(embedUrl, location.href);
+    if (card.clientWidth < 510) url.searchParams.set('mode', 'AGENDA');
+    if (ifr.src !== url.href) ifr.src = url.href;
+  }
+  fitCalendar();
+  if ('ResizeObserver' in window) new ResizeObserver(fitCalendar).observe(card);
+  else window.addEventListener('resize', fitCalendar, { passive: true });
 })();
 
 /* ───────── Secciones estáticas: templo+propósito ───────── */
