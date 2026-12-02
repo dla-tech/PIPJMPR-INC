@@ -723,10 +723,10 @@ function decorateLoader(loader, manifestUrl) {
         const started = window.__LOADER_STARTED_AT__ ?? performance.now();
         const show = () => {
           if (!loader.isConnected || window.__LOADER_DONE__ || loader.classList.contains('hide')) return;
-          const until = performance.now() + 1700;
+          const now = performance.now();
           const deadline = started + (config?.loader?.hardFallbackMs ?? 5000);
-          if (until > deadline) return;
-          window.__LOADER_PROMO_UNTIL__ = until;
+          if (deadline - now < 1700) return;
+          window.__LOADER_PROMO_UNTIL__ = now + 4000;
           const surround = image.cloneNode();
           surround.className = 'loader-promo-surround';
           surround.alt = '';

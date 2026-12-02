@@ -25,6 +25,11 @@
     (function(){
       function kill(){
         if (window.__LOADER_DONE__) return;
+        const promoRemaining = (window.__LOADER_PROMO_UNTIL__ || 0) - performance.now();
+        if (promoRemaining > 0) {
+          setTimeout(kill, promoRemaining);
+          return;
+        }
         window.__LOADER_DONE__ = true;
         document.documentElement.classList.remove('loading');
         document.getElementById('preload-style')?.remove();
@@ -50,7 +55,7 @@
   <script>
     window.__LOADER_STARTED_AT__ = performance.now();
   </script>
-  <script src="./startup.js?v=29"></script>
+  <script src="./startup.js?v=31"></script>
   <script src="./visual-effects.js?v=3"></script>
   <script src="./visual-effects-app.js?v=6"></script>
 
