@@ -6,14 +6,15 @@
   <title>Programaciones mensuales</title>
 
   <!-- Config y tema -->
-  <script src="./config/config.js?v=4"></script>
-  <link rel="stylesheet" href="./config/theme.css?v=4">
+  <script src="./config/config.js?v=7"></script>
+  <link rel="stylesheet" href="./config/theme.css?v=32">
 
   <!-- PWA -->
   <link rel="manifest" href="./manifest.json?v=4" />
   <meta name="theme-color" content="#0b1421" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+  <link rel="preload" as="image" href="./icons/temporadas/logo.png">
 
   <!-- Preload style (oculta hasta que cargue) -->
   <style id="preload-style">body > *:not(#loader){visibility:hidden}</style>
@@ -24,22 +25,34 @@
     (function(){
       function kill(){
         if (window.__LOADER_DONE__) return;
+        window.__LOADER_DONE__ = true;
         document.documentElement.classList.remove('loading');
         document.getElementById('preload-style')?.remove();
         const ld=document.getElementById('loader');
         if(ld){
           ld.classList.add('hide');
-          setTimeout(()=>{ try{ ld.remove(); }catch(e){} },800);
+          ld.style.opacity = '0';
+          setTimeout(()=>ld.remove(), window.APP_CONFIG?.loader?.fadeMs ?? 350);
         }
       }
-      window.addEventListener('load', kill, {once:true});
-      setTimeout(kill, 15000); // backup
+      window.addEventListener('load', ()=>{
+        if (!document.getElementById('loader')?.hasAttribute('data-managed')) kill();
+      }, {once:true});
+      setTimeout(kill, window.APP_CONFIG?.loader?.hardFallbackMs ?? 5000);
     })();
   </script>
 </head>
 <body>
   <!-- Loader -->
-  <div id="loader" aria-label="Pantalla de carga"></div>
+  <div id="loader" aria-label="Pantalla de carga">
+    <div class="loader-static"></div>
+  </div>
+  <script>
+    window.__LOADER_STARTED_AT__ = performance.now();
+  </script>
+  <script src="./startup.js?v=29"></script>
+  <script src="./visual-effects.js?v=3"></script>
+  <script src="./visual-effects-app.js?v=6"></script>
 
   <!-- Header -->
   <header id="header"></header>
@@ -66,6 +79,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <!-- App -->
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 </html>

@@ -6,6 +6,11 @@ window.APP_CONFIG = {
     themeColor: "#0b1421"
   },
 
+  /* ───────── Bloquear estaciones ─────────
+     "si": apertura clásica y campana sin efectos. El logo flotante sigue cambiando.
+     "no" o "": apertura y campana con efectos de temporada. */
+  bloquearEstaciones: "no",
+
   /* ───────── Seguridad de dominio ───────── */
   security: {
     allowedHosts: [
@@ -49,13 +54,13 @@ window.APP_CONFIG = {
   loader: {
     enabled: true,
     video: "",
-    image: "https://raw.githubusercontent.com/dla-tech/Media-privada/refs/heads/main/IMG_8023.jpeg",
+    image: "./icons/pantalla-carga.jpg",
     poster: "",
     objectFit: "cover",
     objectPosition: "50% 45%",
-    minVisibleMs: 4500,
-    fadeMs: 600,
-    hardFallbackMs: 4500 + 600 + 2000,
+    minVisibleMs: 2600,
+    fadeMs: 350,
+    hardFallbackMs: 5000,
     text: { enabled: false }
   },
 

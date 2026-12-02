@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Efectos visuales · PIPJM</title>
+  <link rel="stylesheet" href="./efectos.css?v=4">
+  <script src="../config/config.js?v=4" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js" defer></script>
+  <script src="../visual-effects.js?v=3" defer></script>
+  <script src="./efectos.js?v=5" defer></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div>
+        <a href="../">← Volver a la app</a>
+        <h1>Efectos visuales</h1>
+      </div>
+      <div class="account">
+        <span id="account-state" role="status">Sin sesión administrativa</span>
+        <button id="sign-in" type="button">Entrar con Google</button>
+        <button id="sign-out" type="button" hidden>Cerrar sesión</button>
+      </div>
+    </header>
+
+    <div id="effects-editor" class="editor" hidden>
+      <form id="settings" class="panel">
+        <div class="row">
+          <h2 id="editing">Nueva configuración</h2>
+          <button id="new" type="button">Nueva</button>
+        </div>
+        <label>Nombre <input name="name" maxlength="80" placeholder="Ej. Navidad"></label>
+        <div class="fields">
+          <label>Animación <select name="type"></select></label>
+          <label class="check"><input name="enabled" type="checkbox" checked> Activado</label>
+          <label>Color principal <input name="color" type="color"></label>
+          <label>Color secundario <input name="accent" type="color"></label>
+        </div>
+        <div id="sliders" class="fields"></div>
+        <fieldset>
+          <legend>Horario de Puerto Rico</legend>
+          <div class="fields">
+            <label>Inicio <input name="start" type="datetime-local" required></label>
+            <label>Finalización <input name="end" type="datetime-local" required></label>
+          </div>
+        </fieldset>
+        <p>El efecto aparece en la pantalla de carga y continúa sobre la promoción de inicio.</p>
+        <div class="actions">
+          <button id="save" type="button">Guardar configuración</button>
+          <button id="local" type="button" hidden>Aplicar en este navegador</button>
+          <button id="publish" type="submit" class="primary" disabled>Publicar programación</button>
+        </div>
+        <p id="status" role="status"></p>
+      </form>
+
+      <div class="sidebar">
+        <form id="effect-ai" class="panel">
+          <h2>Diseñar con IA</h2>
+          <label for="effect-prompt">Describe el efecto que quieres</label>
+          <textarea id="effect-prompt" maxlength="500" rows="3" required
+            placeholder="Ej. Nieve fina y lenta con destellos azul hielo para Navidad"></textarea>
+          <div class="actions">
+            <button id="suggest" type="submit" disabled>Generar propuesta</button>
+            <button id="apply-suggestion" type="button" hidden>Aplicar al editor</button>
+          </div>
+          <p id="ai-status" role="status">Inicia sesión con acceso administrativo para usar la IA.</p>
+        </form>
+        <section class="panel">
+          <div class="row">
+            <h2>Vista previa</h2>
+            <label class="theme">Tema <select id="preview-theme"><option value="dark">Oscuro</option><option value="light">Claro</option></select></label>
+          </div>
+          <div id="preview" class="preview" data-theme="dark">
+            <div class="example">
+              <img src="../icons/icon-192.png" width="52" height="52" alt="">
+              <strong>Programaciones mensuales</strong>
+              <a href="../" target="_blank" rel="noopener">Abrir la app</a>
+            </div>
+          </div>
+          <div class="row">
+            <p id="preview-note">La vista previa usa los valores del editor.</p>
+            <button id="preview-motion" type="button" hidden>Reproducir animación</button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Guardadas en este navegador</h2>
+          <div id="saved"></div>
+        </section>
+        <section class="panel" id="local-panel" hidden>
+          <h2>Programaciones de prueba</h2>
+          <div id="local-list"></div>
+        </section>
+        <section class="panel">
+          <h2>Publicadas</h2>
+          <div id="published">Inicia sesión para gestionar las programaciones.</div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

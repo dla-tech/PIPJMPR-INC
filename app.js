@@ -75,6 +75,7 @@ function igniteLoaderFire(ld){
   if(!window.__CFG_ALLOWED) return;
   const cfg = window.APP_CONFIG||{};
   const L   = cfg.loader||{};
+  if (window.__LOADER_DONE__ || L.enabled === false) return;
 
   // Si el index ya quitó la clase 'loading' o borró el <style id="preload-style">,
   // entonces activamos un loader alterno (#loader2) SIN tocar index.html
@@ -119,7 +120,10 @@ function igniteLoaderFire(ld){
     armLoaderFire(ld, FADE);
     igniteLoaderFire(ld);
     setTimeout(()=>{ ld.style.opacity = '0'; }, 70);
-    setTimeout(()=>{ try{ ld.remove(); }catch(_){ } }, FADE+100);
+    setTimeout(()=>{
+      ld.remove();
+      playSeasonWelcome(document.body);
+    }, FADE+100);
     document.getElementById('preload-style-soft')?.remove();
   }
 
@@ -194,7 +198,7 @@ window.APP_CONFIG = {
 
     // Por ahora lo dejo con tu imagen actual (hasta que subas el mp4):
     video: "",
-    image: "https://raw.githubusercontent.com/dla-tech/Media-privada/refs/heads/main/IMG_8023.jpeg",
+    image: "./icons/pantalla-carga.jpg",
 
     // Opcional (recomendado si usas video, por si tarda en cargar)
     poster: "",
@@ -203,9 +207,9 @@ window.APP_CONFIG = {
     objectPosition: "50% 45%",
 
     // ⏱️ “Intro” corta (ponlo a menos de 5000 si quieres <5s)
-    minVisibleMs: 4500,
-    fadeMs: 600,
-    hardFallbackMs: 4500 + 600 + 2000,
+    minVisibleMs: 2600,
+    fadeMs: 350,
+    hardFallbackMs: 5000,
 
     text: { enabled: false }
   },
@@ -343,13 +347,14 @@ inbox: {
   if(!window.__CFG_ALLOWED) return;
   const cfg = window.APP_CONFIG || {};
   const L = cfg.loader || {};
-  if(L.enabled === false) return;
+  if(L.enabled === false || window.__LOADER_DONE__) return;
 
   const ld = document.getElementById('loader');
   if(!ld) return;
+  ld.dataset.managed = '';
 
   // Inserta imagen/video si no existe contenido
-  if(!ld.querySelector('img') && !ld.querySelector('video')){
+  if(!ld.querySelector('.loader-static, :scope > img, :scope > video')){
     if(L.image || cfg.assets?.loaderImage){
       const img = document.createElement('img');
       img.src = L.image || cfg.assets?.loaderImage || '';
@@ -360,10 +365,9 @@ inbox: {
     }
   }
 
-  const MIN  = +L.minVisibleMs || 4500;
-  const FADE = +L.fadeMs || 600;
-  const HARD = (+L.hardFallbackMs || MIN + FADE + 2000);
-  const start = performance.now();
+  const MIN  = L.minVisibleMs ?? 2600;
+  const FADE = L.fadeMs ?? 350;
+  const start = window.__LOADER_STARTED_AT__ ?? performance.now();
 
   ld.style.opacity = '1';
   ld.style.transition = `opacity ${FADE}ms ease`;
@@ -371,21 +375,26 @@ inbox: {
 
   function done(){
     if(window.__LOADER_DONE__) return;
+    const splashRemaining = Math.max(window.__LOADER_LOGO_UNTIL__ || 0, window.__LOADER_PROMO_UNTIL__ || 0) - performance.now();
+    if (splashRemaining > 0) {
+      setTimeout(done, splashRemaining);
+      return;
+    }
     window.__LOADER_DONE__ = true;
     document.documentElement.classList.remove('loading');
-    armLoaderFire(ld, FADE);
-    igniteLoaderFire(ld);
-    setTimeout(()=>ld.classList.add('hide'), 70);
-    setTimeout(()=>{ try{ ld.remove(); }catch(_){ } }, FADE+100);
+    if (!ld.dataset.season) igniteLoaderFire(ld);
+    setTimeout(()=>{
+      ld.classList.add('hide');
+      ld.style.opacity = '0';
+    }, 70);
+    setTimeout(()=>{
+      ld.remove();
+      playSeasonWelcome(document.body);
+    }, FADE+100);
     document.getElementById('preload-style')?.remove();
   }
 
-  window.addEventListener('load', ()=>{
-    const wait = Math.max(0, MIN - (performance.now()-start));
-    setTimeout(done, wait);
-  }, {once:true});
-
-  setTimeout(done, HARD);
+  setTimeout(done, Math.max(0, MIN - (performance.now() - start)));
 })();
 
 /* ───────── Logo fijo giratorio (config.floatingLogo) ───────── */
@@ -410,6 +419,7 @@ inbox: {
 
   const sp = fl.spin || {};
   img.style.animation = `spinY ${sp.speed || '6s'} linear infinite`;
+  addSeasonalLogo(img);
 })();
   /* ───────── Header/Nav + autohide ───────── */
 (function(){
@@ -1164,7 +1174,7 @@ inbox: {
         <a class="promo-link" href="${p.img}" data-filename="${p.filename || `promo-${i+1}.jpg`}" download style="display:block">
           <div class="promo-media">
             <img src="${p.img}" alt="${p.title?p.title:`Promoción ${i+1}`}" 
-                 loading="lazy" decoding="async" 
+                 loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async"
                  style="display:block;width:100%;height:auto;border-radius:12px" />
           </div>
         </a>
@@ -1191,15 +1201,9 @@ inbox: {
     }catch{ const a=el('a',{href:url,download:filename}); document.body.appendChild(a); a.click(); a.remove(); }
   }
 
-  (async function load(){
-    try{
-      const res=await fetch(url+'?t='+Date.now(),{cache:'no-store'}); if(!res.ok) throw new Error('HTTP '+res.status);
-      const data=await res.json();
-      const activos=(data||[]).filter(p=>p.active).sort((a,b)=>(a.order||0)-(b.order||0));
-      const promos=activos.map((p,i)=>({title:p.title||'',img:p.imageUrl||'',filename:p.filename||`promo-${(p.order||i)+1}.jpg`})).filter(p=>!!p.img);
-      render(promos);
-    }catch(e){ console.error('No se pudo cargar Promos.json:', e); }
-  })();
+  loadActivePromos(url)
+    .then(promos => render(promos.filter(promo => !promo.splashOnly)))
+    .catch(error => console.error('No se pudo cargar Promos.json:', error));
 })();
 
 /* === PWA install — compacto, draggable, con minimizar (Android+iOS) === */
@@ -1895,7 +1899,10 @@ function stepsFor(platform){
     const openPanel = ()=>{ render(); panel.style.display='block'; };
     const closePanel= ()=>{ panel.style.display='none'; };
 
-    bell.addEventListener('click', ()=>{ panel.style.display==='block'?closePanel():openPanel(); });
+    bell.addEventListener('click', ()=>{
+      panel.style.display==='block'?closePanel():openPanel();
+      burstBellEffect(bell);
+    });
     document.getElementById('notif-markall')?.addEventListener('click', ()=>{ save(markAllRead()); render(); updateBadge(); });
     document.getElementById('notif-closep')?.addEventListener('click', closePanel);
   }
