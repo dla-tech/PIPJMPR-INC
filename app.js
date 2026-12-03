@@ -1195,13 +1195,17 @@ inbox: {
     section.style.display = promos.length?'block':'none';
 
     btnAll.onclick = async ()=>{
-      for(const p of promos){ await downloadImage(p.img, p.filename||'promocion.jpg'); }
+      for(const p of promos){
+        if (promoIsCurrent(p)) await downloadImage(p.img, p.filename||'promocion.jpg');
+      }
     };
-    grid.addEventListener('click', (e)=>{
+    grid.onclick = (e)=>{
       const a=e.target.closest('a.promo-link'); if(!a) return;
       e.preventDefault();
+      const promo = promos[Number(a.closest('.promo-card').dataset.index)];
+      if (!promoIsCurrent(promo)) return;
       downloadImage(a.href, a.dataset.filename||'promocion.jpg');
-    });
+    };
   }
 
   async function downloadImage(url, filename){
@@ -1213,7 +1217,25 @@ inbox: {
   }
 
   loadActivePromos(url)
-    .then(promos => render(promos.filter(promo => !promo.splashOnly)))
+    .then(promos => {
+      let visible = promos.filter(promo => !promo.splashOnly);
+      let expirationTimer;
+      function refreshPromos() {
+        clearTimeout(expirationTimer);
+        const now = Date.now();
+        const current = visible.filter(promo => promoIsCurrent(promo, now));
+        if (current.length !== visible.length) render(current);
+        visible = current;
+        const nextExpiration = Math.min(...visible.map(promo => promo.expiresAt));
+        if (Number.isFinite(nextExpiration)) {
+          expirationTimer = setTimeout(refreshPromos, Math.min(nextExpiration - now, 2147483647));
+        }
+      }
+      refreshPromos();
+      render(visible);
+      document.addEventListener('visibilitychange', refreshPromos);
+      window.addEventListener('pageshow', refreshPromos);
+    })
     .catch(error => console.error('No se pudo cargar Promos.json:', error));
 })();
 

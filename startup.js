@@ -43,6 +43,20 @@ function promoImageUrl(imageUrl) {
 
 const promoRequests = new Map();
 
+function promoExpiration(value) {
+  if (value == null || value === '') return Infinity;
+  const expiresAt = typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(value)
+    ? Date.parse(value) : NaN;
+  if (Number.isFinite(expiresAt)) return expiresAt;
+  console.warn('Fecha de vencimiento inválida en Promos.json:', value);
+  return Infinity;
+}
+
+function promoIsCurrent(promo, now = Date.now()) {
+  return now < promo.expiresAt;
+}
+
 function loadActivePromos(url) {
   if (!url) return Promise.resolve([]);
   if (!promoRequests.has(url)) {
@@ -56,13 +70,14 @@ function loadActivePromos(url) {
           title: promo.title || '',
           img: promoImageUrl(promo.imageUrl),
           splashOnly: promo.soloAlAbrir === true,
+          expiresAt: promoExpiration(promo.expiraEl),
           filename: promo.filename || `promo-${(promo.order || index) + 1}.jpg`
         }))
         .filter(promo => promo.img);
     });
     promoRequests.set(url, request);
   }
-  return promoRequests.get(url);
+  return promoRequests.get(url).then(promos => promos.filter(promo => promoIsCurrent(promo)));
 }
 
 function addSeasonalLogo(logo) {
@@ -714,6 +729,7 @@ function decorateLoader(loader, manifestUrl) {
     function showPromo(index) {
       if (!loader.isConnected || loader.classList.contains('hide') || index >= promos.length) return;
       const promo = promos[index];
+      if (!promoIsCurrent(promo)) return showPromo(index + 1);
       const image = new Image();
       image.className = 'loader-promo';
       image.alt = promo.title || 'Promoción';
@@ -723,10 +739,12 @@ function decorateLoader(loader, manifestUrl) {
         const started = window.__LOADER_STARTED_AT__ ?? performance.now();
         const show = () => {
           if (!loader.isConnected || window.__LOADER_DONE__ || loader.classList.contains('hide')) return;
+          const remaining = promo.expiresAt - Date.now();
+          if (remaining <= 0) return showPromo(index + 1);
           const now = performance.now();
           const deadline = started + (config?.loader?.hardFallbackMs ?? 5000);
           if (deadline - now < 1700) return;
-          window.__LOADER_PROMO_UNTIL__ = now + 4000;
+          window.__LOADER_PROMO_UNTIL__ = now + Math.min(4000, remaining);
           const surround = image.cloneNode();
           surround.className = 'loader-promo-surround';
           surround.alt = '';
@@ -734,6 +752,13 @@ function decorateLoader(loader, manifestUrl) {
           loader.append(surround, image);
           loader.classList.add('has-loader-promo');
           seasonalEffects?.remove();
+          if (remaining <= 4000) {
+            setTimeout(() => {
+              image.remove();
+              surround.remove();
+              loader.classList.remove('has-loader-promo');
+            }, remaining);
+          }
         };
         const logoUntil = Math.max(started + 900, window.__LOADER_LOGO_UNTIL__ || 0);
         setTimeout(show, Math.max(0, logoUntil - performance.now()));

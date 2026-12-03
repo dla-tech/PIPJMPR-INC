@@ -16,6 +16,12 @@ En `Media-privada/Promo/Promos.json`, agrega un objeto con `"soloAlAbrir": true`
 
 Usa la URL real de la imagen. Los avisos de apertura activos tienen prioridad al cargar la app y se ordenan por `order`. Si ninguno carga, la app prueba las promociones normales. Las entradas marcadas con `soloAlAbrir` quedan fuera de la sección de promociones y de su descarga en conjunto. Para retirar un aviso, cambia `active` a `false`.
 
+## Fecha y hora de vencimiento de una promo
+
+En `Media-privada/Promo/Promos.json`, agrega el campo opcional `expiraEl` a cualquier promo. Por ejemplo, `"expiraEl": "2026-12-24T18:30:00-04:00"` la retira el 24 de diciembre de 2026 a las 6:30 p. m. en Puerto Rico. Usa el formato ISO 8601 con hora y zona horaria (`-04:00` para Puerto Rico).
+
+Al llegar esa hora, la promo desaparece del calendario, queda fuera de las descargas y deja de mostrarse al abrir la app. El registro y su imagen se conservan en GitHub. Las promos sin el campo siguen activas según `active`. Si el navegador suspende la app, esta comprueba el vencimiento al volver a mostrarse.
+
 ## Efectos visuales
 
 El panel está en `admin/efectos.html`. En una vista previa servida desde `localhost` o `127.0.0.1`, **Aplicar en este navegador** permite probar la programación en la app del mismo origen. **Guardar configuración** conserva plantillas reutilizables en el navegador. El selector de tema cambia el fondo de la vista previa para ajustar contraste.
