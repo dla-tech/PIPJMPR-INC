@@ -62,7 +62,8 @@ function loadActivePromos(url) {
   if (!promoRequests.has(url)) {
     const request = fetch(url, { cache: 'no-store' }).then(async response => {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
+      const source = await response.text();
+      const data = JSON.parse(source.replace(/^\s*\/\*[\s\S]*?\*\//, ''));
       return (data || [])
         .filter(promo => promo?.active)
         .sort((a, b) => (a.order || 0) - (b.order || 0))
