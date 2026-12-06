@@ -1,5 +1,6 @@
 const { defineSecret } = require('firebase-functions/params');
 const { HttpsError, onCall } = require('firebase-functions/v2/https');
+exports.sendAnnualNewYear = require('./new-year-schedule').sendAnnualNewYear;
 
 const apiKey = defineSecret('OPENAI_API_KEY');
 const types = ['snow', 'confetti', 'gold', 'sparkles', 'rays', 'stars', 'leaves', 'bubbles'];

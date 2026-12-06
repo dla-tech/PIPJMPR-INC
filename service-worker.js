@@ -14,10 +14,17 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-const CACHE = 'app-v6'; // <-- cambia el número cada vez que hagas cambios grandes
+const CACHE = 'app-v8';
+const celebrationAssets = [
+  './celebracion.html', './functions/year-content.js?v=2', './startup.js?v=37',
+  './year-celebration.js?v=5', './config/theme.css?v=38', './config/config.js?v=7',
+  './icons/temporadas/logo.png'
+];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(celebrationAssets))
+    .catch(() => { /* Retry on the next online visit; do not block worker updates. */ }));
 });
 
 self.addEventListener('activate', (event) => {
@@ -32,7 +39,22 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
 
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).catch(() => caches.match('./index.html')));
+    const url = new URL(req.url);
+    const isGreeting = url.pathname === new URL('./celebracion.html', self.registration.scope).pathname;
+    event.respondWith(fetch(req).then(response => {
+      if (response.ok) {
+        const copy = response.clone();
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put(
+          isGreeting ? new URL('./celebracion.html', self.registration.scope).href : req, copy)));
+      }
+      return response;
+    }).catch(async () => {
+      const cached = await caches.match(isGreeting ? './celebracion.html' : req);
+      return cached || (!isGreeting && await caches.match('./index.html')) ||
+        new Response('Conéctate a internet para abrir esta pantalla por primera vez.', {
+          status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+        });
+    }));
     return;
   }
 
@@ -175,6 +197,7 @@ messaging.onBackgroundMessage(async (payload) => {
   // Normaliza para soportar payload.notification y payload.data
   const d  = payload?.data || {};
   const pn = payload?.notification || {};
+  if (d.kind === 'new-year' && Number(d.expiresAt) <= Date.now()) return;
 
   // Título / body: prioridad a data, luego notification
   const title = (d.title || pn.title || 'Notificación');
@@ -190,7 +213,7 @@ messaging.onBackgroundMessage(async (payload) => {
 
   // URL destino
   const url = normalizeUrl(d.url) || buildNotifUrl(title, body, meta);
-  const msgId = payload?.messageId || d.id || '';
+  const msgId = d.kind === 'new-year' ? d.id : payload?.messageId || d.id || '';
 
   // ✅ SIEMPRE avisar a la app (si está abierta) para que la campanita la guarde
   const notifPayload = {
@@ -282,6 +305,20 @@ self.addEventListener('notificationclick', (event) => {
 
   event.waitUntil((async () => {
     const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+
+    // The greeting is a permanent destination, with no calendar or loading timeout.
+    const destination = new URL(targetUrl, self.registration.scope);
+    const greeting = new URL('celebracion.html', self.registration.scope);
+    if (destination.origin === greeting.origin && destination.pathname === greeting.pathname) {
+      const client = allClients.find(item => item.url.startsWith(self.registration.scope));
+      if (client && 'navigate' in client) {
+        try {
+          const opened = await client.navigate(destination.href);
+          if (opened) return opened.focus();
+        } catch (_) { /* Open a new greeting if this window cannot navigate. */ }
+      }
+      return self.clients.openWindow(destination.href);
+    }
 
     if (allClients.length > 0) {
       const client = allClients[0];

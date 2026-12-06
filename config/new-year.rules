@@ -1,0 +1,5 @@
+// Merge into match /databases/{database}/documents in the existing rules.
+// Admin SDK bypasses client rules. No broad allow rule may also match this path.
+match /newYearDeliveries/{document=**} {
+  allow read, write: if false;
+}

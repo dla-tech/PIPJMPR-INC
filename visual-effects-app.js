@@ -2,6 +2,7 @@
 (() => {
   if (typeof seasonalEffectsBlocked !== 'undefined' && seasonalEffectsBlocked) return;
   if (typeof currentSeason === 'function' && (previewSeason || currentSeason() === 'new-year')) return;
+  if (typeof yearCelebration === 'function' && yearCelebration().phase) return;
   const config = window.APP_CONFIG;
   const security = config?.security;
   if (security?.enforceHostCheck && !security.allowedHosts.some(host =>

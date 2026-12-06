@@ -787,3 +787,70 @@ main .card{
   #loader .loader-static .season-seal{top:calc(var(--upper-segment) / 2)}
   #loader .loader-promo{height:var(--upper-segment)}
 }
+
+/* Annual New Year's cover. The year seeds its palette and light direction. */
+#loader[data-celebration="eve"] .loader-static,
+#loader[data-celebration="day"] .loader-static {
+  background:repeating-conic-gradient(from var(--year-angle) at 50% 75%,transparent 0deg 18deg,#ffffff06 18deg 19deg),radial-gradient(ellipse at 50% 75%,hsl(var(--year-hue) 65% 26%),#060b1b 75%);
+}
+#loader[data-celebration="eve"] .season-backdrop,
+#loader[data-celebration="day"] .season-backdrop{display:none}
+#loader[data-celebration="eve"] .season-seal,
+#loader[data-celebration="day"] .season-seal{top:65%;width:clamp(100px,36vmin,280px)}
+.year-banner{box-sizing:border-box;text-align:center;color:#fff;background:linear-gradient(120deg,hsl(var(--year-hue) 55% 14% / .96),#080e22ed);border:1px solid hsl(var(--year-hue) 75% 75% / .45);border-radius:20px;padding:16px 20px;margin:0 0 20px;box-shadow:0 12px 45px #0004}
+.year-banner p{margin:4px 0;font-size:clamp(12px,2.5vmin,17px);letter-spacing:.12em}
+#loader > .year-banner{position:absolute;z-index:12;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(92%,540px);pointer-events:none}
+.year-clock{display:flex;align-items:flex-start;justify-content:center;gap:clamp(8px,3vmin,24px);margin:10px 0;font-variant-numeric:tabular-nums;font-size:clamp(28px,7vmin,52px);font-weight:800;line-height:1.15}
+.year-clock small{display:block;font-size:10px;letter-spacing:.08em;margin-top:6px;font-weight:500}
+.year-number{display:block;font-size:clamp(44px,12vmin,84px);line-height:1.1;color:hsl(var(--year-hue) 85% 80%);text-shadow:0 0 30px hsl(var(--year-hue) 75% 60% / .35)}
+#loader[data-celebration="eve"] .loader-promo{padding-top:calc(178px + env(safe-area-inset-top,0px))}
+#loader[data-celebration="day"] .loader-promo{padding-top:calc(200px + env(safe-area-inset-top,0px))}
+#loader[data-celebration="eve"] .season-effects,
+#loader[data-celebration="day"] .season-effects{filter:hue-rotate(calc(var(--year-hue) * 1deg))}
+@media(max-height:450px){
+  #loader > .year-banner{padding:6px 14px;top:calc(4px + env(safe-area-inset-top,0px));width:min(90%,420px)}
+  #loader .year-clock{font-size:24px;margin:4px 0}
+  #loader .year-number{font-size:36px}
+  #loader .year-banner p{font-size:10px}
+  #loader[data-celebration="eve"] .loader-promo,
+  #loader[data-celebration="day"] .loader-promo{padding-top:130px}
+}
+/* The annual celebration takes priority if midnight arrives during startup. */
+#loader[data-celebration="eve"].has-scheduled-effect .season-effects,
+#loader[data-celebration="day"].has-scheduled-effect .season-effects{display:block}
+#loader[data-celebration="eve"] .scheduled-effect,
+#loader[data-celebration="day"] .scheduled-effect{display:none}
+
+/* The greeting ignites one large firework, above the background and below its text. */
+#loader .year-grand-burst{position:absolute;inset:0;width:100%;height:100%;z-index:11;pointer-events:none}
+#loader > .year-banner.year-ignition{animation:year-ignition 1.5s ease-out both}
+@keyframes year-ignition{
+  0%{box-shadow:0 0 15px #fff3,0 0 35px #ffe4a433;border-color:#fff9d9}
+  18%{box-shadow:0 0 40px #fff9,0 0 100px #ffe4a466;border-color:#fff}
+  100%{box-shadow:0 12px 45px #0004;border-color:hsl(var(--year-hue) 75% 75% / .45)}
+}
+@media(prefers-reduced-motion:reduce){#loader > .year-banner.year-ignition{animation:none}}
+
+/* Notification destination: an enduring greeting rather than a loading screen. */
+[data-page="year-celebration"] #loader{overflow:hidden;min-height:100dvh}
+[data-page="year-celebration"] .year-banner .year-blessing{font-size:clamp(16px,3.6vmin,21px);line-height:1.5;letter-spacing:normal;max-width:36ch;margin:14px auto 4px;text-wrap:pretty}
+[data-page="year-celebration"] #loader > .year-banner{max-height:52dvh;overflow:auto;pointer-events:auto}
+/* Let the seal share the loader stacking context, above both firework canvases. */
+[data-page="year-celebration"] #loader .loader-static{z-index:auto}
+[data-page="year-celebration"] #loader .season-seal{z-index:13;top:73%;width:clamp(120px,37vmin,280px)}
+@media(max-height:450px) and (orientation:landscape){
+  [data-page="year-celebration"] #loader > .year-banner{left:4%;top:50%;transform:translateY(-50%);width:52%;max-height:90dvh}
+  [data-page="year-celebration"] .year-banner .year-blessing{font-size:15px}
+  [data-page="year-celebration"] #loader .season-seal{left:79%;top:50%;width:30vmin}
+}
+
+.year-logo-trigger{cursor:pointer;touch-action:manipulation}
+.year-logo-trigger:focus-visible{outline:3px solid #ffe6a8;outline-offset:5px;border-radius:50%}
+.year-dialog{position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#080e22;overflow:hidden}
+.year-dialog::backdrop{background:#080e22}
+.year-dialog iframe{display:block;border:0;width:100%;height:100%}
+.year-close-hint{position:absolute;z-index:14;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#fff;font:14px system-ui;text-shadow:0 2px 8px #000;margin:0;pointer-events:none}
+.year-banner .year-blessing{white-space:pre-line;letter-spacing:normal;line-height:1.45;margin:12px auto 6px}
+.year-banner .year-reference{font-size:12px;letter-spacing:.04em;opacity:.85}
+.year-banner .year-family{font-size:14px;letter-spacing:normal;line-height:1.5;margin-top:12px}
+[data-page="year-celebration"] #loader > .year-banner{max-height:55dvh}

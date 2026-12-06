@@ -1816,8 +1816,9 @@ function stepsFor(platform){
     messaging.onMessage((payload)=>{
       try{
         const d = payload?.data || {};
+        if (d.kind === 'new-year' && Number(d.expiresAt) <= Date.now()) return;
         window.dispatchEvent(new CustomEvent('app:notifIncoming',{ detail:{
-          id:    payload?.messageId || d.id || '',
+          id:    d.kind === 'new-year' ? d.id : payload?.messageId || d.id || '',
           ts:    Date.now(),
           title: d.title || payload?.notification?.title || 'Notificación',
           body:  d.body  || payload?.notification?.body  || '',
@@ -1825,6 +1826,15 @@ function stepsFor(platform){
           image: d.image || '',
           link:  d.link  || ''
         }}));
+        if (d.kind === 'new-year' && window.Notification?.permission === 'granted') {
+          const destination = new URL(d.url, location.href);
+          if (destination.origin === location.origin) navigator.serviceWorker.ready.then(reg =>
+            reg.showNotification(d.title, {
+              body: d.body, icon: d.icon, tag: d.tag, renotify: false,
+              data: { url: destination.href }
+            })
+          ).catch(() => {});
+        }
       }catch(e){
         console.error('⛔ onMessage error', e);
       }

@@ -35,6 +35,31 @@ function currentSeason(date) {
   return 'autumn';
 }
 
+// Calendar boundaries are always Puerto Rico time, independent of device timezone.
+// Local-only clock controls for verifying the real app without changing the system clock.
+const yearPreviewClock = (() => {
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return null;
+  const dates = {
+    despedida: '2026-12-31T18:42:30-04:00', medianoche: '2026-12-31T23:59:45-04:00',
+    nuevo: '2027-01-01T00:00:00-04:00', futuro: '2028-01-01T00:00:00-04:00',
+    fin: '2027-01-01T23:59:45-04:00', fuegos: '2027-01-01T23:49:45-04:00'
+  };
+  const params = new URLSearchParams(location.search);
+  const value = dates[params.get('pruebaAno')];
+  const instant = Number(params.get('pruebaInstante'));
+  const start = Number.isFinite(instant) && instant > 0 && instant < 253402300800000 ? instant : Date.parse(value);
+  return value ? { start, elapsed: performance.now() } : null;
+})();
+function yearNow() {
+  return yearPreviewClock ? new Date(yearPreviewClock.start + performance.now() - yearPreviewClock.elapsed) : new Date();
+}
+function yearCelebration(now = yearNow()) {
+  return YearContent.state(now);
+}
+function yearFireworksAllowed(year = yearCelebration().year) {
+  return YearContent.fireworksAllowed(year, yearNow());
+}
+
 function promoImageUrl(imageUrl) {
   const source = String(imageUrl || '').trim();
   const githubImage = source.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/([^?#]+)\?raw=true$/);
@@ -85,6 +110,7 @@ function addSeasonalLogo(logo) {
   const season = currentSeason();
   const scene = document.createElement('canvas');
   scene.className = 'season-logo-scene';
+  scene.dataset.season = season;
   scene.width = scene.height = 250;
   scene.setAttribute('role', 'img');
   scene.setAttribute('aria-label', logo.alt || 'Logo PIPJM');
@@ -92,6 +118,11 @@ function addSeasonalLogo(logo) {
   if (!ink) return;
 
   const seal = new Image();
+  scene.addEventListener('year-fireworks-ended', () => {
+    ink.setTransform(1, 0, 0, 1, 0, 0);
+    ink.clearRect(0, 0, scene.width, scene.height);
+    drawSeasonLogoScene(ink, seal, season);
+  }, { once: true });
   seal.onload = () => {
     drawSeasonLogoScene(ink, seal, season);
     const position = window.APP_CONFIG?.floatingLogo?.position;
@@ -202,7 +233,7 @@ function drawSeasonLogoScene(ink, seal, season) {
   } else {
     ellipse(63, 63, 48, 48, '#243e63', '#e7af56');
     ink.drawImage(seal, 27, 27, 72, 72);
-    drawNewYearFireworks(ink, 125, 125, .9, true, [
+    if (yearFireworksAllowed()) drawNewYearFireworks(ink, 125, 125, .9, true, [
       { x:.21, y:.24, delay:0, color:'#ffd478' },
       { x:.79, y:.29, delay:0, color:'#ff99ab' },
       { x:.76, y:.79, delay:0, color:'#9de4fa' }
@@ -218,7 +249,7 @@ function drawSeasonBadge(season) {
   if (!ink) return canvas;
   if (season === 'winter') {
     drawWinterRibbon(ink, 36, 31, .56, 1);
-  } else if (season === 'new-year') {
+  } else if (season === 'new-year' && (puertoRicoDate(yearNow()).month === 12 || yearFireworksAllowed())) {
     drawNewYearFireworks(ink, 72, 100, 1, true, [
       { x:.5, y:.35, delay:0, color:'#ffe497' }
     ]);
@@ -271,14 +302,17 @@ function burstBellEffect(bell) {
   if (!previewSeason && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
   document.querySelector('.bell-season-burst')?.remove();
   const season = currentSeason();
+  if (season === 'new-year' && !yearFireworksAllowed()) return;
   const bounds = bell.getBoundingClientRect();
   const burst = document.createElement('div');
   burst.className = 'bell-season-burst';
+  burst.dataset.season = season;
   burst.style.left = bounds.left + bounds.width / 2 + 'px';
   burst.style.top = bounds.top + bounds.height / 2 + 'px';
   burst.setAttribute('aria-hidden', 'true');
   for (let index = 0; index < 14; index++) {
-    const spark = season === 'new-year' || (season === 'winter' && index % 3 === 0);
+    const spark = (season === 'new-year' || (season === 'winter' && index % 3 === 0)) &&
+      (puertoRicoDate(yearNow()).month === 12 || yearFireworksAllowed());
     const particle = spark ? drawSeasonBadge('new-year') :
       season === 'spring' ? drawSeasonBadge('spring') : seasonSprite(season, index % 3);
     const angle = Math.PI * (1.02 + index / 15 * .78);
@@ -545,7 +579,7 @@ function drawNewYearFireworks(ink, width, height, time, still, displays) {
   }
 }
 
-function addSeasonEffects(surface, season = currentSeason(), { holiday = false, manual = false } = {}) {
+function addSeasonEffects(surface, season = currentSeason(), { holiday = false, manual = false, celebrationYear = yearCelebration().year } = {}) {
   const effects = document.createElement('canvas');
   effects.className = 'season-effects';
   effects.dataset.season = season;
@@ -556,6 +590,7 @@ function addSeasonEffects(surface, season = currentSeason(), { holiday = false, 
 
   const still = !manual && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const fireworks = season === 'new-year';
+  if (fireworks) effects.dataset.fireworksYear = String(celebrationYear);
   const decemberFireworks = season === 'winter' &&
     (previewSeason === 'winter' || puertoRicoDate().month === 12);
   const sprites = fireworks ? [] : [0, 1, 2].map(variant => seasonSprite(season, variant));
@@ -592,6 +627,7 @@ function addSeasonEffects(surface, season = currentSeason(), { holiday = false, 
   };
 
   function render(now) {
+    if (fireworks && !yearFireworksAllowed(celebrationYear)) effects.remove();
     if (!effects.isConnected) {
       window.removeEventListener('pointermove', trackPointer);
       window.removeEventListener('pointerdown', trackPointer);
@@ -718,10 +754,11 @@ async function loadSeasonBackdrop(loader, season) {
 }
 
 function decorateLoader(loader, manifestUrl) {
-  const season = seasonalEffectsBlocked ? 'normal' : currentSeason();
+  const celebration = yearCelebration();
+  const season = celebration.phase ? 'new-year' : seasonalEffectsBlocked ? 'normal' : currentSeason();
   loader.dataset.season = season;
   const backdropReady = loadSeasonBackdrop(loader, season);
-  const seasonalEffects = seasonalEffectsBlocked ? null :
+  const seasonalEffects = seasonalEffectsBlocked && !celebration.phase ? null :
     addSeasonEffects(loader, season, { holiday: season === 'winter', manual: Boolean(previewSeason) });
   const config = window.APP_CONFIG;
 
@@ -752,7 +789,7 @@ function decorateLoader(loader, manifestUrl) {
           surround.setAttribute('aria-hidden', 'true');
           loader.append(surround, image);
           loader.classList.add('has-loader-promo');
-          seasonalEffects?.remove();
+          if (!yearCelebration().phase) seasonalEffects?.remove();
           if (remaining <= 4000) {
             setTimeout(() => {
               image.remove();
@@ -780,7 +817,8 @@ function decorateLoader(loader, manifestUrl) {
   const allowed = security && (!security.enforceHostCheck ||
     (security.allowedHosts || []).some(domain => host === domain || host.endsWith('.' + domain)));
   const loader = document.getElementById('loader');
-  if (allowed && loader && config.loader?.enabled !== false) {
+  if (allowed && loader && config.loader?.enabled !== false &&
+      document.documentElement.dataset.page !== 'year-celebration') {
     decorateLoader(loader, config.promos?.manifestUrl);
   }
 })();
