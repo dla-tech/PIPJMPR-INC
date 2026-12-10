@@ -1742,32 +1742,27 @@ function stepsFor(platform){
   // Auto-reparación al cargar
   ensureTokenHealth();
 
-  nb.addEventListener('click', async (e)=>{
-    e.preventDefault();
-
-    if(typeof Notification === 'undefined'){
-      alert('Este dispositivo no soporta notificaciones.');
-      return;
+  async function activateNotifications(){
+    if(typeof Notification === 'undefined') return null;
+    if(Notification.permission === 'denied') {
+      alert('Las notificaciones están bloqueadas. Abre Ajustes → Notificaciones → esta app y permite las notificaciones.');
+      return null;
     }
-
     nb.classList.add('loading');
-    nb.textContent = '⏳ NOTIFICACIONES';
-    setIndicator(indicator, '');
-
-    try{
-      const perm = (Notification.permission === 'granted')
-        ? 'granted'
-        : await Notification.requestPermission();
-
-      if(perm === 'granted'){
-        await obtenerToken();
-      }
-
+    try {
+      const permission = Notification.permission === 'granted'
+        ? 'granted' : await Notification.requestPermission();
+      const token = permission === 'granted' ? await obtenerToken() : null;
       await setState();
-    }finally{
-      nb.classList.remove('loading');
-    }
+      return token;
+    } finally { nb.classList.remove('loading'); }
+  }
+  nb.addEventListener('click', async event => {
+    event.preventDefault();
+    try { await activateNotifications(); }
+    catch (_) { alert('No pudimos activar las notificaciones. Comprueba tu conexión e inténtalo de nuevo.'); }
   });
+  window.NotificationPrompt?.mount({activate: activateNotifications, installed: isStandalone});
 
   // ✅ Token refresh (evita que “se invalide solo” con el tiempo)
   if (messaging && typeof messaging.onTokenRefresh === 'function') {

@@ -14,10 +14,10 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-const CACHE = 'app-v8';
+const CACHE = 'app-v9';
 const celebrationAssets = [
   './celebracion.html', './functions/year-content.js?v=2', './startup.js?v=37',
-  './year-celebration.js?v=5', './config/theme.css?v=38', './config/config.js?v=7',
+  './year-celebration.js?v=5', './config/theme.css?v=39', './config/config.js?v=7',
   './icons/temporadas/logo.png'
 ];
 

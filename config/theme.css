@@ -854,3 +854,18 @@ main .card{
 .year-banner .year-reference{font-size:12px;letter-spacing:.04em;opacity:.85}
 .year-banner .year-family{font-size:14px;letter-spacing:normal;line-height:1.5;margin-top:12px}
 [data-page="year-celebration"] #loader > .year-banner{max-height:55dvh}
+
+/* Installed-app notification invitation. */
+.notification-prompt{box-sizing:border-box;width:min( calc(100% - 32px), 400px);max-height:85dvh;overflow:auto;border:0;border-radius:24px;padding:28px 24px;background:#fff;color:#17243b;text-align:center;box-shadow:0 20px 70px #0005;font-family:system-ui,sans-serif}
+.notification-prompt::backdrop{background:rgba(8,19,36,.65)}
+.notification-prompt img{object-fit:contain}
+.notification-prompt h2{font-size:23px;line-height:1.25;margin:16px 0 12px}
+.notification-prompt p{font-size:16px;line-height:1.5}
+.notification-prompt-status:empty{display:none}
+.notification-prompt button{display:block;width:100%;min-height:48px;padding:12px 16px;margin-top:12px;border:0;border-radius:12px;font:600 16px system-ui;cursor:pointer}
+.notification-prompt-activate{background:#174d87;color:white}
+.notification-prompt-later{background:#edf1f6;color:#243650}
+.notification-prompt button:disabled{opacity:.6;cursor:wait}
+.notification-prompt button[hidden]{display:none}
+.notification-prompt button:focus-visible{outline:3px solid #b6770d;outline-offset:3px}
+.notification-prompt h2{color:#17243b;-webkit-text-fill-color:#17243b;text-shadow:none;background:none}
