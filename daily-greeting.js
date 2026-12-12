@@ -19,7 +19,7 @@
   function services(items, key) {
     return items.filter(event => event.status!=='cancelled' &&
       (event.start?.date || (event.start?.dateTime && dayKey(new Date(event.start.dateTime))))===key &&
-      /culto|escuela\s+b[ií]blica/i.test(event.summary || '') && !/no\s+hay\s+culto/i.test(event.summary || ''));
+      /culto|escuela\s+b[ií]blica|altar\s+familiar/i.test(event.summary || '') && !/no\s+hay\s+culto/i.test(event.summary || ''));
   }
   let active;
   function open(trigger) {
@@ -62,7 +62,7 @@
           const row=document.createElement('section');
           const title=document.createElement('h3');title.textContent=event.summary;
           const time=document.createElement('p');time.textContent=event.start.dateTime
-            ? new Intl.DateTimeFormat('es-PR',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(new Date(event.start.dateTime)) : 'Horario por confirmar';
+            ? new Intl.DateTimeFormat('es-PR',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(new Date(event.start.dateTime)) : event.start.date ? 'Todo el día' : 'Horario por confirmar';
           row.append(title,time);
           if(event.location){const location=document.createElement('p');location.textContent=event.location;row.append(location);}
           output.append(row);

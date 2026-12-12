@@ -24,3 +24,12 @@ test('only tomorrow services, excluding cancellations and nonservices',()=>{
  {summary:'Culto anterior',start:{date:'2026-12-11'}}];
  assert.deepEqual(services(items,'2026-12-12').map(e=>e.summary),['Culto de oración','Escuela Bíblica']);
 });
+
+test('family altar is included for tomorrow, but cancelled and other dates are excluded',()=>{
+ const items=[
+  {summary:'Altar familiar',start:{date:'2026-12-12'}},
+  {summary:'Altar familiar',status:'cancelled',start:{date:'2026-12-12'}},
+  {summary:'Altar familiar',start:{date:'2026-12-19'}}
+ ];
+ assert.deepEqual(services(items,'2026-12-12'),[items[0]]);
+});
