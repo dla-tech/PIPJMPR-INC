@@ -21,7 +21,8 @@
     returnFocus?.focus({ preventScroll: true });
   }
   function openDialog(trigger) {
-    if (dedicated || activeDialog || !yearCelebration().phase) return;
+    if (dedicated || activeDialog) return;
+    if (!yearCelebration().phase) { window.DailyGreeting?.open(trigger); return; }
     returnFocus = trigger;
     const dialog = document.createElement('dialog');
     dialog.className = 'year-dialog';
@@ -45,18 +46,12 @@
   function updateLogo(state) {
     if (dedicated) return;
     document.querySelectorAll('#floating-logo, .season-logo-scene').forEach(logo => {
-      logo.style.pointerEvents = state.phase ? 'auto' : 'none';
-      logo.classList.toggle('year-logo-trigger', Boolean(state.phase));
-      logo.tabIndex = state.phase ? 0 : -1;
-      if (state.phase) {
-        logo.setAttribute('role', 'button');
-        logo.setAttribute('aria-label', state.phase === 'eve' ? 'Ver conteo de Año Nuevo' : 'Ver felicitación de Año Nuevo');
-        logo.setAttribute('aria-haspopup', 'dialog');
-      } else {
-        logo.setAttribute('role', 'img');
-        logo.setAttribute('aria-label', logo.alt || 'Logo PIPJM');
-        logo.removeAttribute('aria-haspopup');
-      }
+      logo.style.pointerEvents = 'auto';
+      logo.classList.add('year-logo-trigger');
+      logo.tabIndex = 0;
+      logo.setAttribute('role', 'button');
+      logo.setAttribute('aria-label', state.phase === 'eve' ? 'Ver conteo de Año Nuevo' : state.phase === 'day' ? 'Ver felicitación de Año Nuevo' : 'Ver saludo y cultos de mañana');
+      logo.setAttribute('aria-haspopup', 'dialog');
     });
     if (!state.phase) closeDialog();
   }
@@ -67,7 +62,7 @@
     });
     document.addEventListener('keydown', event => {
       const logo = event.target.closest('#floating-logo, .season-logo-scene');
-      if (logo && yearCelebration().phase && ['Enter', ' '].includes(event.key)) {
+      if (logo && ['Enter', ' '].includes(event.key)) {
         event.preventDefault(); openDialog(logo);
       }
     });
